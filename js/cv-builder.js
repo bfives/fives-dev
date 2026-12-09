@@ -264,12 +264,12 @@ function improve(obj, key, box, ta) {
 }
 
 /* ---------- Job fit checker: text overlap only, not an ATS score ---------- */
-const JSTOP = new Set('the and for with that this have from your you are was were will can not but all any our out has had they them their about into than then over also been being who what when where which while able must should would could including such per etc job role candidate position looking required requirements responsibilities experience work working team company apply application opportunity ability skills strong good excellent knowledge years year least well new within across each other more most'.split(' '));
+const JSTOP = new Set('provide provides providing provided ensure ensures line assist assists advantage essential looking include includes daily duties handle using use make makes help helps the and for with that this have from your you are was were will can not but all any our out has had they them their about into than then over also been being who what when where which while able must should would could including such per etc job role candidate position looking required requirements responsibilities experience work working team company apply application opportunity ability skills strong good excellent knowledge years year least well new within across each other more most'.split(' '));
 const SYN = { ms: 'microsoft', msexcel: 'excel', js: 'javascript', ai: 'artificial', ui: 'interface', ux: 'experience', crm: 'crm', qa: 'quality', hr: 'human' };
 const stem = w => { w = (SYN[w] || w).replace(/[^a-z0-9+#]/g, ''); return w.length > 7 ? w.slice(0, 7) : w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w; };
 const toks = t => (t.toLowerCase().match(/[a-z0-9+#]+/g) || []);
-function jobFit() {
-  const jt = $('#jobText').value; if (jt.trim().length < 40) { $('#fitOut').innerHTML = '<p class="err" role="alert">Paste a longer job description (at least a few lines) to compare.</p>'; return; }
+const sleep = ms => new Promise(r => setTimeout(r, ms)), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fitData(jt) {
   const cvText = [S.f.role, ...S.secs.map(secText)].join(' '), cvStems = new Set(toks(cvText).map(stem)), cvJoined = toks(cvText).map(stem).join(' ');
   const jw = toks(jt).filter(w => w.length > 2 && !JSTOP.has(w)), cnt = {}; jw.forEach(w => { const k = stem(w); cnt[k] = cnt[k] || { c: 0, w }; cnt[k].c++; });
   const all = toks(jt), bi = {}; for (let i = 0; i < all.length - 1; i++) if (![all[i], all[i + 1]].some(w => JSTOP.has(w) || w.length < 3)) { const k = stem(all[i]) + ' ' + stem(all[i + 1]); bi[k] = bi[k] || { c: 0, w: all[i] + ' ' + all[i + 1] }; bi[k].c++; }
@@ -278,14 +278,51 @@ function jobFit() {
   Object.entries(bi).filter(([, v]) => v.c >= 2).slice(0, 5).forEach(([k, v]) => kws.push({ k, w: v.w }));
   kws = kws.filter(x => x.k.length > 2).filter((x, i, a) => a.findIndex(y => y.w === x.w) === i);
   const found = kws.filter(x => x.one ? cvStems.has(x.k) : cvJoined.includes(x.k)), miss = kws.filter(x => !found.includes(x));
-  const pct = kws.length ? Math.round(found.length / kws.length * 100) : 0, lvl = pct >= 60 ? ['Strong overlap', 'Your CV already uses many of the same words as this advert.'] : pct >= 35 ? ['Partial overlap', 'Some key words match. Review the missing ones below and add any that honestly apply to you.'] : ['Low overlap', 'Your CV uses few of the advert’s words. This may be fine if your experience is relevant but described differently. Check the missing words.'];
-  const secHits = S.secs.map(s => ({ t: s.t, n: found.filter(x => (x.one ? new Set(toks(secText(s)).map(stem)).has(x.k) : toks(secText(s)).map(stem).join(' ').includes(x.k))).length })).filter(s => s.n === 0 && S.secs.length);
-  const inSkills = miss.filter(x => carKw.some(c => x.w.includes(c.slice(0, 5))));
-  $('#fitOut').innerHTML = `<div class="fit-res"><div class="fit-big"><b>${pct}%</b><span><b style="font-size:16px;font-family:inherit">${lvl[0]}</b><br><span class="hint">${found.length} of ${kws.length} key terms found in your CV</span></span></div><div class="meter" role="img" aria-label="${pct} percent keyword overlap"><i style="width:${pct}%"></i></div><p>${lvl[1]}</p>
-  <h3>Found in your CV</h3><div class="pills">${found.map(x => `<span class="pill found">${esc(x.w)}</span>`).join('') || '<span class="hint">None yet</span>'}</div>
-  <h3 style="margin-top:12px">Missing from your CV</h3><div class="pills">${miss.map(x => `<span class="pill miss">${esc(x.w)}</span>`).join('') || '<span class="hint">Nothing major missing</span>'}</div>
-  <h3 style="margin-top:12px">Where to improve</h3><ul class="hint" style="font-size:14px;padding-left:18px"><li>Only add missing words that truly describe your skills or experience. Put them in <b>Skills</b> or in the matching experience line.</li>${inSkills.length ? `<li>Related to your career path: ${inSkills.slice(0, 4).map(x => esc(x.w)).join(', ')}. Consider mentioning them in <b>Skills</b> if true.</li>` : ''}${secHits.length ? `<li>No matching terms yet in: ${secHits.map(s => esc(s.t)).join(', ')}.</li>` : ''}${!S.f.role ? '<li>Add a target job title near the top. Employers and scanners look for it.</li>' : ''}</ul>
-  <p class="disc"><b>What this means:</b> this tool compares the words in the advert with the words in your CV, including common variations (e.g. “communicate” / “communication”). It is guidance only. It is <b>not</b> an ATS score and does not predict whether you will be shortlisted or hired.</p></div>`;
+  const pct = kws.length ? Math.round(found.length / kws.length * 100) : 0;
+  const lvl = pct >= 60 ? ['hi', 'Strong overlap', 'Your CV already uses many of the same words as this advert.'] : pct >= 35 ? ['mid', 'Partial overlap', 'Some key words match. Review the missing ones below and add any that honestly apply to you.'] : ['lo', 'Low overlap', 'Your CV uses few of the advert’s words. This may be fine if your experience is relevant but described differently. Check the missing words.'];
+  const hits = s => { const t = secText(s); if (!t.trim()) return null; const st = new Set(toks(t).map(stem)), jn = toks(t).map(stem).join(' '); return { t: s.t || 'Untitled', n: found.filter(x => x.one ? st.has(x.k) : jn.includes(x.k)).length }; };
+  const perSec = S.secs.map(hits).filter(Boolean), inSkills = miss.filter(x => carKw.some(c => x.w.includes(c.slice(0, 5))));
+  return { kws, found, miss, pct, lvl, perSec, inSkills, noRole: !S.f.role.trim() };
+}
+function fitHtml(d) {
+  const chip = (x, i, cls, ico) => `<span class="pill ${cls}" style="--i:${i}"><svg class="i" aria-hidden="true"><use href="#i-${ico}"/></svg>${esc(x.w)}</span>`;
+  const zero = d.perSec.filter(s => s.n === 0), top = Math.max(1, ...d.perSec.map(s => s.n));
+  const tips = ['Only add missing words that truly describe your skills or experience. Put them in <b>Skills</b> or in the matching experience line.'];
+  if (d.inSkills.length) tips.push(`Related to your career path: <b>${d.inSkills.slice(0, 4).map(x => esc(x.w)).join(', ')}</b>. Add them under Skills if they are true for you.`);
+  if (zero.length) tips.push(`No matching terms yet in: <b>${zero.map(s => esc(s.t)).join(', ')}</b>.`);
+  if (d.noRole) tips.push('Add the job title you are applying for near the top. Employers and scanners look for it.');
+  if (d.pct >= 60) tips.push('Good overlap. Next, make sure each keyword is backed by a real example in your experience.');
+  return `<div class="fit-res lvl-${d.lvl[0]}">
+   <div class="fit-hero"><svg class="gauge" viewBox="0 0 120 120" role="img" aria-label="${d.pct} percent keyword overlap"><circle class="g-bg" cx="60" cy="60" r="52"/><circle class="g-fg" cx="60" cy="60" r="52"/><text class="g-num" x="60" y="68" text-anchor="middle">0%</text></svg>
+    <div class="fit-sum"><span class="fit-badge">${d.lvl[1]}</span><p>${d.lvl[2]}</p><small>${d.found.length} of ${d.kws.length} key terms found in your CV</small></div></div>
+   <div class="fit-sec"><h3>Found in your CV <em>${d.found.length}</em></h3><div class="pills">${d.found.map((x, i) => chip(x, i, 'found', 'check')).join('') || '<span class="hint">None yet</span>'}</div></div>
+   <div class="fit-sec"><h3>Missing from your CV <em>${d.miss.length}</em></h3><div class="pills">${d.miss.map((x, i) => chip(x, i, 'miss', 'plus')).join('') || '<span class="hint">Nothing major missing</span>'}</div></div>
+   ${d.perSec.length ? `<div class="fit-sec"><h3>Matches by section</h3>${d.perSec.map((s, i) => `<div class="cov" style="--i:${i}"><span>${esc(s.t)}</span><div class="bar"><i data-w="${Math.round(s.n / top * 100)}"></i></div><b>${s.n}</b></div>`).join('')}</div>` : ''}
+   <div class="fit-sec"><h3>Where to improve</h3><ul class="tips">${tips.map((t, i) => `<li style="--i:${i}"><svg class="i" aria-hidden="true"><use href="#i-bulb"/></svg><span>${t}</span></li>`).join('')}</ul></div>
+   <p class="disc"><b>What this means:</b> this tool compares the words in the advert with the words in your CV, including common variations (e.g. “communicate” / “communication”). It is guidance only. It is <b>not</b> an ATS score and does not predict whether you will be shortlisted or hired.</p></div>`;
+}
+function animateFit(out, pct) {
+  const fg = out.querySelector('.g-fg'), num = out.querySelector('.g-num'), C = 2 * Math.PI * 52; fg.style.strokeDasharray = C; fg.style.strokeDashoffset = C;
+  const done = () => { fg.style.strokeDashoffset = C * (1 - pct / 100); num.textContent = pct + '%'; out.querySelectorAll('.bar i').forEach(b => b.style.width = b.dataset.w + '%'); };
+  if (calm()) return done();
+  requestAnimationFrame(() => requestAnimationFrame(() => { fg.style.strokeDashoffset = C * (1 - pct / 100); out.querySelectorAll('.bar i').forEach(b => b.style.width = b.dataset.w + '%'); }));
+  const t0 = performance.now(), dur = 1100, tick = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); num.textContent = Math.round(pct * e) + '%'; if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+}
+let fitBusy = false;
+async function jobFit() {
+  if (fitBusy) return; const out = $('#fitOut'), btn = $('#fitBtn'), jt = $('#jobText').value, lab = btn.querySelector('span');
+  if (jt.trim().length < 40) { out.innerHTML = '<p class="err" role="alert">Paste a longer job description (at least a few lines) to compare.</p>'; $('#jobText').focus(); return; }
+  if (toks([S.f.role, ...S.secs.map(secText)].join(' ')).length < 12) {
+    out.innerHTML = `<div class="fit-empty"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg><p><b>Your CV is still almost empty.</b> Add your profile, skills and experience first, then check your match.</p><button type="button" class="btn-o btn-sm" id="fitBack">Go to my CV</button></div>`;
+    $('#fitBack').addEventListener('click', () => { if (matchMedia('(max-width:900px)').matches) setPane('edit', true); else window.scrollTo({ top: $('#builder').offsetTop - 8, behavior: 'smooth' }); }); return; }
+  fitBusy = true; btn.disabled = true; btn.classList.add('busy'); lab.textContent = 'Checking…';
+  const steps = ['Reading the job advert', 'Comparing it with your CV', 'Preparing your results'], d = calm() ? 0 : 420;
+  out.innerHTML = `<div class="fit-scan" role="status"><div class="scan-bar"><i></i></div><ul>${steps.map((s, i) => `<li data-i="${i}"><span class="dotl"></span>${s}</li>`).join('')}</ul></div>`;
+  const li = [...out.querySelectorAll('.fit-scan li')], bar = out.querySelector('.scan-bar i');
+  for (let i = 0; i < li.length; i++) { li[i].classList.add('on'); bar.style.width = ((i + 1) / li.length * 100) + '%'; await sleep(d); li[i].classList.add('ok'); }
+  const data = fitData(jt); out.innerHTML = fitHtml(data); animateFit(out, data.pct);
+  btn.disabled = false; btn.classList.remove('busy'); lab.textContent = 'Check again'; fitBusy = false;
+  out.querySelector('.fit-res').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
 }
 
 /* ---------- Draft save / restore (localStorage; cloud sync needs the backend) ---------- */
@@ -431,7 +468,7 @@ if (CFG.paymentsEnabled) loadAuth().catch(() => {});
 $('#pdfReadyX').addEventListener('click', () => $('#pdfReady').hidden = true);
 document.querySelectorAll('.js-price').forEach(e => e.textContent = CFG.priceLabel);
 $('#zoomBtn').addEventListener('click', () => { zoomed = !zoomed; $('#zoomBtn').setAttribute('aria-pressed', zoomed); $('#zoomBtn').lastChild.textContent = zoomed ? ' Fit page' : ' Zoom'; fit(); });
-const grid = $('.cvb-grid'), UIK = 'fd_cv_ui', ui = { pane: 'edit', y: { edit: 0, preview: 0 } };
+const grid = $('.cvb-grid'), UIK = 'fd_cv_ui', ui = { pane: 'edit', y: { edit: 0, preview: 0, fit: 0 } };
 let busy = false, busyT; const hold = ms => { busy = true; clearTimeout(busyT); busyT = setTimeout(() => { busy = false; saveUI(); }, ms); };
 const persist = () => { try { sessionStorage.setItem(UIK, JSON.stringify(ui)); } catch {} };
 function saveUI() { if (busy) return; ui.y[grid.dataset.pane] = window.scrollY; persist(); }
@@ -451,8 +488,8 @@ setPane('edit'); sizeThumbs(); fit();
 (function restoreUI() {
   const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
   if (!nav || !['reload', 'back_forward'].includes(nav.type)) return;
-  try { const d = JSON.parse(sessionStorage.getItem(UIK) || 'null'); if (!d) return; ui.y = { edit: +d.y?.edit || 0, preview: +d.y?.preview || 0 };
-    const want = { ...ui.y }, pane = d.pane === 'preview' ? 'preview' : 'edit', go = () => { setPane(pane); window.scrollTo(0, want[pane] || 0); hold(600); };
+  try { const d = JSON.parse(sessionStorage.getItem(UIK) || 'null'); if (!d) return; ui.y = { edit: +d.y?.edit || 0, preview: +d.y?.preview || 0, fit: +d.y?.fit || 0 };
+    const want = { ...ui.y }, pane = ['preview', 'fit'].includes(d.pane) ? d.pane : 'edit', go = () => { setPane(pane); window.scrollTo(0, want[pane] || 0); hold(600); };
     go(); setTimeout(go, 120); if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); } catch {}
 })();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit(); sizeThumbs(); });

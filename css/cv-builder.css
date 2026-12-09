@@ -311,3 +311,47 @@
 .pdfready{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:160;display:flex;align-items:center;gap:10px;background:#124A3D;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;animation:pop .25s ease}
 .pdfready span{flex:1;font-weight:600}.pdfready .ib{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
 @media(min-width:901px){.pdfready{bottom:20px;left:auto;right:20px;max-width:380px}}
+
+/* ===== Job fit checker: button, scan animation, results ===== */
+.cvb .btn-fit{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:11px 18px;border:0;border-radius:12px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#124A3D,#1C6E58 62%,#2a8f73);box-shadow:0 6px 16px rgba(18,74,61,.25);transition:transform .15s,box-shadow .2s}
+.cvb .btn-fit:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(18,74,61,.3)}.cvb .btn-fit:active{transform:scale(.98)}
+.cvb .btn-fit .shine{position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-20deg);animation:shine 3.4s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,55%{left:-60%}100%{left:140%}}
+.cvb .btn-fit.busy{cursor:wait;filter:saturate(.8)}.cvb .btn-fit.busy .shine{display:none}.cvb .btn-fit.busy svg{animation:rot 1s linear infinite}
+.fit-scan{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#f8fbf9;animation:pop .25s ease}
+.scan-bar{height:6px;border-radius:99px;background:#e1ebe6;overflow:hidden;margin-bottom:12px}.scan-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#1C6E58,#F2B705);transition:width .4s ease}
+.fit-scan ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px;color:var(--muted)}
+.fit-scan li{display:flex;align-items:center;gap:10px;opacity:.45;transition:opacity .25s,color .25s}.fit-scan li.on{opacity:1;color:var(--text)}
+.dotl{width:16px;height:16px;border-radius:50%;border:2px solid #b9cdc4;flex:none;transition:.25s}.fit-scan li.on .dotl{border-color:#1C6E58;border-right-color:transparent;animation:rot .7s linear infinite}
+.fit-scan li.ok .dotl{animation:none;background:#1C6E58 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat;border-color:#1C6E58}
+.fit-res{margin-top:16px;animation:pop .35s ease}
+.fit-hero{display:flex;gap:16px;align-items:center;padding:14px;border-radius:16px;background:linear-gradient(135deg,#f4f7f5,#fff);border:1px solid var(--border)}
+.gauge{width:124px;height:124px;flex:none}.g-bg{fill:none;stroke:#e3ebe7;stroke-width:10}
+.g-fg{fill:none;stroke-width:10;stroke-linecap:round;transform:rotate(-90deg);transform-origin:60px 60px;transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+.g-num{font:800 26px Poppins,Inter,sans-serif;fill:var(--primary)}
+.lvl-hi .g-fg{stroke:#1C6E58}.lvl-mid .g-fg{stroke:#F2B705}.lvl-lo .g-fg{stroke:#e5735c}
+.fit-badge{display:inline-block;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:700;margin-bottom:6px}
+.lvl-hi .fit-badge{background:#dff2e9;color:#0f5a43}.lvl-mid .fit-badge{background:#fff1c2;color:#7a5a00}.lvl-lo .fit-badge{background:#fde4df;color:#a43a27}
+.fit-sum p{margin:0 0 4px;font-size:14px}.fit-sum small{color:var(--muted);font-size:12.5px}
+.fit-sec{margin-top:16px}.fit-sec h3{display:flex;align-items:center;gap:8px;font-size:14.5px;margin:0 0 8px;font-family:Poppins,sans-serif}
+.fit-sec h3 em{font-style:normal;font-size:12px;background:var(--bg-soft);border:1px solid var(--border);border-radius:99px;padding:1px 9px;color:var(--muted)}
+.fit-res .pill{display:inline-flex;align-items:center;gap:5px;animation:pillIn .4s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i) * 35ms)}
+.fit-res .pill svg.i{width:13px;height:13px;stroke-width:2.6}.fit-res .pill.found svg{color:#1C6E58}.fit-res .pill.miss{background:#fff7e0;border-color:#f0d27a}.fit-res .pill.miss svg{color:#a87b00}
+@keyframes pillIn{from{opacity:0;transform:translateY(8px) scale(.85)}}
+.cov{display:grid;grid-template-columns:minmax(80px,120px) 1fr 24px;gap:10px;align-items:center;font-size:13px;margin-bottom:7px;animation:pillIn .4s both;animation-delay:calc(var(--i) * 70ms)}
+.cov>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar{height:9px;border-radius:99px;background:#e6ece9;overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#1C6E58,#F2B705);transition:width .9s cubic-bezier(.2,.8,.2,1)}.cov b{text-align:right}
+.tips{list-style:none;margin:0;padding:0;display:grid;gap:8px}.tips li{display:flex;gap:10px;padding:10px 12px;border-radius:12px;background:#f4f7f5;border:1px solid var(--border);font-size:13.5px;animation:pillIn .4s both;animation-delay:calc(var(--i) * 90ms)}
+.tips li svg{color:#b98600;margin-top:1px}
+.fit-empty{margin-top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:14px;background:#fff8e0;border-left:3px solid var(--accent);animation:pop .25s}.fit-empty p{margin:0;font-size:14px}
+@media(max-width:900px){
+  /* phone: the Job fit checker has its own tab in the bottom bar */
+  .cvb-grid[data-pane=edit] #fitCard{display:none}
+  .cvb-grid[data-pane=fit] .right{display:none}
+  .cvb-grid[data-pane=fit] .left>.card:not(#fitCard){display:none}
+  .cvb .btn-fit{min-height:48px;font-size:15px}
+  .fit-hero{flex-direction:column;text-align:center;padding:16px}.gauge{width:140px;height:140px}
+  .cov{grid-template-columns:minmax(70px,100px) 1fr 22px}
+  .mnav button{min-width:0;padding:0 2px}
+}
+
+.fit-res{scroll-margin-top:86px}
