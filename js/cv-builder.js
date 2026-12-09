@@ -8,6 +8,7 @@ const CFG = {
   draftKey: 'fd_cv_draft_v2',
   firebase: { apiKey:'AIzaSyA-yoXoaXijIQddgHBFua3EcUUd_VNVX3c', authDomain:'fives-dev-blog.firebaseapp.com', projectId:'fives-dev-blog', appId:'1:995493291303:web:6c7cb6b4ac50e55e89b502' }
 };
+const BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : 'js/';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -320,7 +321,7 @@ function freezeLines(root) {
   });
   root.classList.add('frozen');
 }
-function paginate(t) {
+function paginate(t, retain) {
   const box = document.createElement('div'); box.className = 'pp pmeasure'; box.innerHTML = renderCV(S, t); document.body.appendChild(box);
   freezeLines(box); const cv = box.firstElementChild, y0 = cv.getBoundingClientRect().top, total = Math.ceil(cv.getBoundingClientRect().height), rel = v => Math.round((v - y0) * 10) / 10;
   const top1 = 0, U = (297 - 10 - 14) * MM, U1 = (297 - 14) * MM, cand = new Set();
@@ -337,9 +338,31 @@ function paginate(t) {
     let c = [...list].reverse().find(x => x > start + 40 && x <= lim); c = c == null ? lim : fix(c, start);
     pages.push([start, c]); start = c;
   }
-  const html = box.innerHTML; box.remove(); return { pages, html, top1 };
+  const html = box.innerHTML; if (!retain) box.remove(); return { pages, html, top1, box };
+}
+/* Phones: the browser print system adds its own headers/footers, shrinks the page and can split one CV into several pages, so phones get a real PDF file instead. */
+const isPhone = () => matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.appendChild(s); });
+let pdfUrl = null, pdfT;
+async function downloadPDF() {
+  const t = effTpl(), name = (S.f.fullName || 'CV').trim().replace(/[^\w\s-]/g, '') || 'CV', b1 = $('#pdfBtn'), b2 = $('#navPdf'), l1 = b1.innerHTML, l2 = b2.innerHTML;
+  [b1, b2].forEach(b => b.disabled = true); b1.innerHTML = '<span class="spin"></span> Preparing PDF…'; b2.innerHTML = '<span class="spin"></span> Preparing…';
+  try {
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch {}
+    if (!window.CVPdf) await loadScript(BASE + 'cv-pdf.js');
+    const { pages, box } = paginate(t, true); let bytes;
+    try { bytes = await CVPdf.build({ cv: box.firstElementChild, pages, tpl: t, title: name + ' - CV', topc: TOPC, base: BASE + 'pdf-fonts/' }); } finally { box.remove(); }
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = pdfUrl; a.download = name.replace(/\s+/g, '_') + '_CV.pdf'; document.body.appendChild(a); a.click(); a.remove();
+    $('#pdfOpen').href = pdfUrl; $('#pdfReady').hidden = false; clearTimeout(pdfT); pdfT = setTimeout(() => $('#pdfReady').hidden = true, 45000);
+  } finally { b1.disabled = b2.disabled = false; b1.innerHTML = l1; b2.innerHTML = l2; }
 }
 async function exportPDF() {
+  if (isPhone()) { try { await downloadPDF(); return; } catch (e) { console.error(e); toast('Could not create the file here. Opening the print dialog instead.', 1); } }
+  return printPDF();
+}
+async function printPDF() {
   const name = (S.f.fullName || 'CV').trim().replace(/[^\w\s-]/g, '') || 'CV', old = document.title, t = effTpl(), btn = $('#pdfBtn');
   try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch {}
   const { pages, html, top1 } = paginate(t), m = $('#printMount');
@@ -405,6 +428,7 @@ document.querySelectorAll('[data-f]').forEach(i => i.value = S.f[i.dataset.f]);
 buildTpls(); buildCareers(); drawSecs(); drawCareer(); drawTpls(); drawCV();
 if (!restored) setStatus('Changes save automatically on this device', 1);
 if (CFG.paymentsEnabled) loadAuth().catch(() => {});
+$('#pdfReadyX').addEventListener('click', () => $('#pdfReady').hidden = true);
 document.querySelectorAll('.js-price').forEach(e => e.textContent = CFG.priceLabel);
 $('#zoomBtn').addEventListener('click', () => { zoomed = !zoomed; $('#zoomBtn').setAttribute('aria-pressed', zoomed); $('#zoomBtn').lastChild.textContent = zoomed ? ' Fit page' : ' Zoom'; fit(); });
 const grid = $('.cvb-grid'), UIK = 'fd_cv_ui', ui = { pane: 'edit', y: { edit: 0, preview: 0 } };

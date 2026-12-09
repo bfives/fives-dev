@@ -306,3 +306,8 @@
 .t-classic .exp-c,.t-proexec .exp-c,.t-elegant .exp-c{color:#333;font-style:italic;font-weight:400}.t-minimal .exp-c,.t-pmin .exp-c{color:#555;font-weight:500}
 .t-tech .exp-c{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 
+
+/* phone: "PDF ready" bar above the bottom navigation */
+.pdfready{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:160;display:flex;align-items:center;gap:10px;background:#124A3D;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;animation:pop .25s ease}
+.pdfready span{flex:1;font-weight:600}.pdfready .ib{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+@media(min-width:901px){.pdfready{bottom:20px;left:auto;right:20px;max-width:380px}}

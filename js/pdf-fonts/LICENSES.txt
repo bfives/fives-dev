@@ -1,0 +1,5 @@
+Fonts embedded in CVs downloaded from phones (small Latin subsets):
+- Inter (Rasmus Andersson), SIL Open Font License 1.1
+- Poppins (Indian Type Foundry), SIL Open Font License 1.1
+- Tinos (Steve Matteson / Ascender), Apache License 2.0
+Source: https://github.com/google/fonts
